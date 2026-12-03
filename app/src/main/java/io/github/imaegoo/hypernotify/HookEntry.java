@@ -33,6 +33,7 @@ public class HookEntry extends XposedModule {
 
         hookNoHistory(cl);
         hookGroupDisable(cl);
+        hookSummaryFilter(cl);
 
         log(Log.INFO, TAG, "hook installation finished", null);
     }
@@ -80,6 +81,52 @@ public class HookEntry extends XposedModule {
                 "getChildren", null);
         hookGroupResult(cl, "com.android.systemui.statusbar.notification.row.ExpandableNotificationRow",
                 "onAttachedChildrenCountChanged", null);
+    }
+
+    /**
+     * MIUI hides autogroup summaries through MiuiNotifCoordinator's NotifFilter.
+     * Force it to filter out any group summary so only the child notifications remain.
+     */
+    private void hookSummaryFilter(ClassLoader cl) {
+        try {
+            Class<?> clazz = Class.forName(
+                    "com.android.systemui.statusbar.notification.collection.coordinator.MiuiNotifCoordinator$miuiNotifFilter$1",
+                    false, cl);
+            boolean found = false;
+
+            for (Method method : clazz.getDeclaredMethods()) {
+                if (!Targets.isSummaryFilterTarget(method.getName(), method.getReturnType(),
+                        method.getParameterCount())) {
+                    continue;
+                }
+
+                hook(method).setId("summary-filter").intercept(chain -> {
+                    try {
+                        Object entry = chain.getArg(0);
+                        Object sbn = getField(entry, "mSbn");
+                        if (sbn instanceof android.service.notification.StatusBarNotification) {
+                            android.app.Notification notification =
+                                    ((android.service.notification.StatusBarNotification) sbn).getNotification();
+                            if (notification != null && notification.isGroupSummary()) {
+                                return true;
+                            }
+                        }
+                    } catch (Throwable t) {
+                        log(Log.WARN, TAG, "summary filter check failed", t);
+                    }
+                    return chain.proceed();
+                });
+
+                found = true;
+                log(Log.INFO, TAG, "hooked MIUI summary filter", null);
+            }
+
+            if (!found) {
+                log(Log.WARN, TAG, "summary filter target not found", null);
+            }
+        } catch (Throwable t) {
+            log(Log.WARN, TAG, "failed to hook MIUI summary filter", t);
+        }
     }
 
     private void hookGroupResult(ClassLoader cl, String className, String methodName, Object result) {

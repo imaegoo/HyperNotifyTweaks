@@ -46,6 +46,8 @@
   - `GroupMembershipManagerImpl#getGroupSummary` → `null`
   - `PipelineEntry#getChildren` → `null`
   - `ExpandableNotificationRow#onAttachedChildrenCountChanged` → 跳过原逻辑
+- 额外过滤：`MiuiNotifCoordinator$miuiNotifFilter$1#shouldFilterOut` 对带 `FLAG_GROUP_SUMMARY` 的通知返回 `true`，
+  连系统自动分组（`Aggregate_AlertingSection` / `Aggregate_SilentSection` 等）的摘要一起隐藏，只保留子通知
 
 ### 长文本自动展开（1.2.0 已移除）
 

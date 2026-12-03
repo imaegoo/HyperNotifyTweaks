@@ -39,4 +39,12 @@ public class TargetsTest {
         assertTrue(Targets.isGroupNullTarget("onAttachedChildrenCountChanged"));
         assertFalse(Targets.isGroupNullTarget("isGroupSummary"));
     }
+
+    @Test
+    public void acceptsSummaryFilterTarget() {
+        assertTrue(Targets.isSummaryFilterTarget("shouldFilterOut", boolean.class, 2));
+        assertFalse(Targets.isSummaryFilterTarget("shouldFilterOut", int.class, 2));
+        assertFalse(Targets.isSummaryFilterTarget("shouldFilterOut", boolean.class, 1));
+        assertFalse(Targets.isSummaryFilterTarget("foo", boolean.class, 2));
+    }
 }

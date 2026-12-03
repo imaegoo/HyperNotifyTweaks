@@ -31,4 +31,10 @@ final class Targets {
                 || methodName.equals("getChildren")
                 || methodName.equals("onAttachedChildrenCountChanged");
     }
+
+    static boolean isSummaryFilterTarget(String methodName, Class<?> returnType, int parameterCount) {
+        return methodName.equals("shouldFilterOut")
+                && returnType == boolean.class
+                && parameterCount == 2;
+    }
 }
