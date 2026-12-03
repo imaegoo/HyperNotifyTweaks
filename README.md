@@ -1,11 +1,12 @@
 # HyperNotifyTweaks
 
-一个只做两件事的 HyperOS 4 SystemUI 小模块：
+一个只做三件事的 HyperOS 4 SystemUI 小模块：
 
 1. **长文本自动展开**：通知里的长文本不再被折叠/截断。
-2. **禁止收纳为通知组 / 历史**：通知不再被折叠进「历史通知」。
+2. **禁止收纳为历史通知**：通知不再被折叠进「历史通知」。
+3. **禁止将通知收纳为通知组**：通知不再被合并成通知组 / 组摘要，每条通知独立显示。
 
-对应 HyperCeiler 的「禁止折叠为历史通知」和 HyperLight 的「长文本自动展开 / 禁止收纳为通知组·历史」。两个功能都是常开，没有设置界面。
+对应 HyperCeiler 的「禁止折叠为历史通知」和 HyperLight 的「长文本自动展开 / 禁止收纳为通知组·历史 / 禁止将通知收纳为通知组」。三个功能都是常开，没有设置界面。
 
 ## 环境要求
 
@@ -31,6 +32,19 @@
 - 兼容回退：`FoldCoordinator#access$shouldIgnoreEntry` / `#shouldIgnoreEntry`、
   `NotificationUtil#shouldIgnoreEntry`
 - 额外回退：清空 `FoldCoordinator$shadeExpansionListener$1#mPendingNotifications`
+
+### 禁止将通知收纳为通知组
+
+- Android 17 / HyperOS 4：
+  - `GroupMemberManagerLegacy#isGroupSummary` → `false`
+  - `GroupMemberManagerLegacy#getGroupSummary` → `null`
+  - `GroupMemberManagerLegacy#getChildren` → `null`
+  - `NotificationEntryAdapter#isGroupRoot` → `false`
+- 兼容回退：
+  - `GroupMembershipManagerImpl#isGroupSummary` → `false`
+  - `GroupMembershipManagerImpl#getGroupSummary` → `null`
+  - `PipelineEntry#getChildren` → `null`
+  - `ExpandableNotificationRow#onAttachedChildrenCountChanged` → 跳过原逻辑
 
 ### 长文本自动展开
 
@@ -62,7 +76,8 @@ CI 只能验证编译、Lint 和单元测试，**Hook 的运行时效果必须�
 1. 用 LSPosed 日志过滤 tag `HyperNotifyTweaks`，应看到 `hooked ...` 行。
 2. 发一条长文本通知，观察是否完整展开。
 3. 连续发多条通知，观察是否还出现「历史通知」分组。
-4. 如果某个 Hook 显示 `target not found`，说明当前 SystemUI 版本的方法名有变化，请带上日志和系统版本提 Issue。
+4. 用同一应用连续发多条通知，观察是否还被合并成通知组。
+5. 如果某个 Hook 显示 `target not found`，说明当前 SystemUI 版本的方法名有变化，请带上日志和系统版本提 Issue。
 
 ## 已知限制
 

@@ -27,4 +27,16 @@ public class TargetsTest {
         assertFalse(Targets.isBooleanHookCandidate("foo", boolean.class));
         assertFalse(Targets.isBooleanHookCandidate("", boolean.class));
     }
+
+    @Test
+    public void acceptsGroupTargets() {
+        assertTrue(Targets.isGroupBooleanTarget("isGroupSummary"));
+        assertTrue(Targets.isGroupBooleanTarget("isGroupRoot"));
+        assertFalse(Targets.isGroupBooleanTarget("getChildren"));
+
+        assertTrue(Targets.isGroupNullTarget("getGroupSummary"));
+        assertTrue(Targets.isGroupNullTarget("getChildren"));
+        assertTrue(Targets.isGroupNullTarget("onAttachedChildrenCountChanged"));
+        assertFalse(Targets.isGroupNullTarget("isGroupSummary"));
+    }
 }

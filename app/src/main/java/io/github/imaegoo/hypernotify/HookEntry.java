@@ -33,6 +33,7 @@ public class HookEntry extends XposedModule {
 
         hookNoHistory(cl);
         hookLongText(cl);
+        hookGroupDisable(cl);
 
         log(Log.INFO, TAG, "hook installation finished", null);
     }
@@ -65,6 +66,74 @@ public class HookEntry extends XposedModule {
         hookTextWrapper(cl, "com.android.systemui.statusbar.notification.row.wrapper.NotificationBigTextTemplateViewWrapper");
         hookTextWrapper(cl, "com.android.systemui.statusbar.notification.row.wrapper.MiuiNotificationTemplateViewWrapper");
         hookTextWrapper(cl, "com.android.systemui.statusbar.notification.row.wrapper.NotificationTemplateViewWrapper");
+    }
+
+    /**
+     * Prevent notifications from being merged into a notification group / group summary.
+     *
+     * HyperOS 4 (API 37) uses GroupMemberManagerLegacy + NotificationEntryAdapter;
+     * older builds use GroupMembershipManagerImpl + PipelineEntry.
+     */
+    private void hookGroupDisable(ClassLoader cl) {
+        // Android 17 / HyperOS 4
+        hookGroupResult(cl, "com.android.systemui.statusbar.notification.utils.GroupMemberManagerLegacy",
+                "isGroupSummary", Boolean.FALSE);
+        hookGroupResult(cl, "com.android.systemui.statusbar.notification.utils.GroupMemberManagerLegacy",
+                "getGroupSummary", null);
+        hookGroupResult(cl, "com.android.systemui.statusbar.notification.utils.GroupMemberManagerLegacy",
+                "getChildren", null);
+        hookGroupResult(cl, "com.android.systemui.statusbar.notification.collection.NotificationEntryAdapter",
+                "isGroupRoot", Boolean.FALSE);
+
+        // AOSP / older HyperOS fallbacks
+        hookGroupResult(cl, "com.android.systemui.statusbar.notification.collection.render.GroupMembershipManagerImpl",
+                "isGroupSummary", Boolean.FALSE);
+        hookGroupResult(cl, "com.android.systemui.statusbar.notification.collection.render.GroupMembershipManagerImpl",
+                "getGroupSummary", null);
+        hookGroupResult(cl, "com.android.systemui.statusbar.notification.collection.PipelineEntry",
+                "getChildren", null);
+        hookGroupResult(cl, "com.android.systemui.statusbar.notification.row.ExpandableNotificationRow",
+                "onAttachedChildrenCountChanged", null);
+    }
+
+    private void hookGroupResult(ClassLoader cl, String className, String methodName, Object result) {
+        try {
+            Class<?> clazz = Class.forName(className, false, cl);
+            boolean found = false;
+
+            for (Method method : clazz.getDeclaredMethods()) {
+                if (!method.getName().equals(methodName)) {
+                    continue;
+                }
+                if (result instanceof Boolean && !Targets.isGroupBooleanTarget(methodName)) {
+                    continue;
+                }
+                if (result == null && !Targets.isGroupNullTarget(methodName)) {
+                    continue;
+                }
+                if (result instanceof Boolean && method.getReturnType() != boolean.class) {
+                    log(Log.WARN, TAG, "skip non-boolean " + className + "#" + methodName
+                            + " -> " + method.getReturnType().getName(), null);
+                    continue;
+                }
+                if (result == null && method.getReturnType().isPrimitive()) {
+                    log(Log.WARN, TAG, "skip primitive " + className + "#" + methodName
+                            + " -> " + method.getReturnType().getName(), null);
+                    continue;
+                }
+
+                String id = "group:" + className + "#" + methodName + "#" + method.getParameterCount();
+                hook(method).setId(id).intercept(chain -> result);
+                found = true;
+                log(Log.INFO, TAG, "hooked group " + className + "#" + methodName, null);
+            }
+
+            if (!found) {
+                log(Log.WARN, TAG, "group target not found: " + className + "#" + methodName, null);
+            }
+        } catch (Throwable t) {
+            log(Log.WARN, TAG, "failed to hook group " + className + "#" + methodName, t);
+        }
     }
 
     private void hookBoolean(ClassLoader cl, String className, String methodName) {

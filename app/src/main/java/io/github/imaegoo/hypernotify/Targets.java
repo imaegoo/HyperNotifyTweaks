@@ -22,4 +22,14 @@ final class Targets {
                 return false;
         }
     }
+
+    static boolean isGroupBooleanTarget(String methodName) {
+        return methodName.equals("isGroupSummary") || methodName.equals("isGroupRoot");
+    }
+
+    static boolean isGroupNullTarget(String methodName) {
+        return methodName.equals("getGroupSummary")
+                || methodName.equals("getChildren")
+                || methodName.equals("onAttachedChildrenCountChanged");
+    }
 }
