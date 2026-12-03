@@ -107,7 +107,8 @@ public class HookEntry extends XposedModule {
                         if (sbn instanceof android.service.notification.StatusBarNotification) {
                             android.app.Notification notification =
                                     ((android.service.notification.StatusBarNotification) sbn).getNotification();
-                            if (notification != null && notification.isGroupSummary()) {
+                            if (notification != null
+                                    && (notification.flags & android.app.Notification.FLAG_GROUP_SUMMARY) != 0) {
                                 return true;
                             }
                         }
