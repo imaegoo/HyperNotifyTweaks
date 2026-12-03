@@ -10,14 +10,26 @@ android {
         applicationId "io.github.imaegoo.hypernotify"
         minSdk 30
         targetSdk 35
-        versionCode 2
-        versionName "1.1.0"
+        versionCode 3
+        versionName "1.2.0"
+    }
+
+    signingConfigs {
+        // Public test keystore, committed on purpose so every CI run produces the
+        // same signature and users can upgrade in place. Not a security boundary.
+        stable {
+            storeFile rootProject.file('keystore/hypernotify.p12')
+            storePassword 'hypernotify'
+            keyAlias 'hypernotify'
+            keyPassword 'hypernotify'
+            storeType 'pkcs12'
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.stable
         }
     }
 

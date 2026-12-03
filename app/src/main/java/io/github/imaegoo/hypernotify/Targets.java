@@ -14,7 +14,6 @@ final class Targets {
 
         switch (methodName) {
             case "shouldSuppressFold":
-            case "isExpanded$1":
             case "shouldIgnoreEntry":
             case "access$shouldIgnoreEntry":
                 return true;

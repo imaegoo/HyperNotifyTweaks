@@ -32,7 +32,6 @@ public class HookEntry extends XposedModule {
         log(Log.INFO, TAG, "SystemUI loaded, installing hooks", null);
 
         hookNoHistory(cl);
-        hookLongText(cl);
         hookGroupDisable(cl);
 
         log(Log.INFO, TAG, "hook installation finished", null);
@@ -53,19 +52,6 @@ public class HookEntry extends XposedModule {
 
         // HyperCeiler-style fallback: drop the pending "fold" queue.
         hookFoldCoordinatorClear(cl);
-    }
-
-    /** Auto-expand long notification text. */
-    private void hookLongText(ClassLoader cl) {
-        // HyperOS 4 primary target (confirmed on HyperOS 4 SystemUI).
-        hookBoolean(cl, "com.android.systemui.statusbar.notification.row.ExpandableNotificationRow",
-                "isExpanded$1");
-
-        // Best-effort fallbacks: force full text on notification text views.
-        hookTextWrapper(cl, "com.android.systemui.statusbar.notification.row.wrapper.MiuiNotificationBigTextViewWrapper");
-        hookTextWrapper(cl, "com.android.systemui.statusbar.notification.row.wrapper.NotificationBigTextTemplateViewWrapper");
-        hookTextWrapper(cl, "com.android.systemui.statusbar.notification.row.wrapper.MiuiNotificationTemplateViewWrapper");
-        hookTextWrapper(cl, "com.android.systemui.statusbar.notification.row.wrapper.NotificationTemplateViewWrapper");
     }
 
     /**
@@ -193,60 +179,6 @@ public class HookEntry extends XposedModule {
             }
         } catch (Throwable t) {
             log(Log.DEBUG, TAG, "FoldCoordinator clear target not present", t);
-        }
-    }
-
-    private void hookTextWrapper(ClassLoader cl, String className) {
-        try {
-            Class<?> clazz = Class.forName(className, false, cl);
-
-            for (Method method : clazz.getDeclaredMethods()) {
-                String name = method.getName();
-                if (!(name.equals("setUpView") || name.equals("setupView") || name.equals("updateView")
-                        || name.equals("onContentUpdated") || name.equals("updateExpandability"))) {
-                    continue;
-                }
-                if (method.getReturnType() != void.class || method.getParameterCount() > 2) {
-                    continue;
-                }
-
-                hook(method).setId("wrap:" + className + "#" + name).intercept(chain -> {
-                    Object result = chain.proceed();
-                    expandTextViews(chain.getThisObject());
-                    return result;
-                });
-
-                log(Log.INFO, TAG, "hooked wrapper " + className + "#" + name, null);
-            }
-        } catch (Throwable t) {
-            log(Log.DEBUG, TAG, "wrapper not present: " + className, t);
-        }
-    }
-
-    private static void expandTextViews(Object wrapper) {
-        if (wrapper == null) {
-            return;
-        }
-
-        for (Class<?> clazz = wrapper.getClass(); clazz != null && clazz != Object.class; clazz = clazz.getSuperclass()) {
-            for (Field field : clazz.getDeclaredFields()) {
-                String name = field.getName();
-                if (!(name.contains("BigText") || name.equals("mText") || name.equals("mTitle"))) {
-                    continue;
-                }
-                try {
-                    field.setAccessible(true);
-                    Object value = field.get(wrapper);
-                    if (value instanceof android.widget.TextView) {
-                        android.widget.TextView textView = (android.widget.TextView) value;
-                        textView.setSingleLine(false);
-                        textView.setMaxLines(Integer.MAX_VALUE);
-                        textView.setEllipsize(null);
-                    }
-                } catch (Throwable ignored) {
-                    // Best effort only.
-                }
-            }
         }
     }
 
