@@ -1,0 +1,76 @@
+# HyperNotifyTweaks
+
+一个只做两件事的 HyperOS 4 SystemUI 小模块：
+
+1. **长文本自动展开**：通知里的长文本不再被折叠/截断。
+2. **禁止收纳为通知组 / 历史**：通知不再被折叠进「历史通知」。
+
+对应 HyperCeiler 的「禁止折叠为历史通知」和 HyperLight 的「长文本自动展开 / 禁止收纳为通知组·历史」。两个功能都是常开，没有设置界面。
+
+## 环境要求
+
+- 小米 HyperOS 4（Android 17）
+- 解锁 Bootloader + Root
+- Vector / LSPosed，支持 **libxposed API 102**
+- 作用域只勾选 **系统界面（com.android.systemui）**
+
+## 安装
+
+1. 从 Releases 下载 APK，安装。
+2. 在 Vector / LSPosed 中启用 `HyperNotifyTweaks`。
+3. 作用域勾选「系统界面」。
+4. 重启系统界面或重启手机。
+
+## 实现说明
+
+模块在 `com.android.systemui` 进程加载时安装以下 Hook：
+
+### 禁止收纳为历史
+
+- 主目标：`com.miui.systemui.notification.MiuiBaseNotifUtil#shouldSuppressFold` → 返回 `true`
+- 兼容回退：`FoldCoordinator#access$shouldIgnoreEntry` / `#shouldIgnoreEntry`、
+  `NotificationUtil#shouldIgnoreEntry`
+- 额外回退：清空 `FoldCoordinator$shadeExpansionListener$1#mPendingNotifications`
+
+### 长文本自动展开
+
+- 主目标：`com.android.systemui.statusbar.notification.row.ExpandableNotificationRow#isExpanded$1` → 返回 `true`
+- 兼容回退：Hook 通知 wrapper 的 `setUpView` / `setupView` / `updateView` / `onContentUpdated`，
+  对 `mBigText` / `mText` / `mTitle` 设置 `maxLines=Integer.MAX_VALUE` 并取消 ellipsize
+
+目标类名/方法名来自 HyperOS 4 SystemUI 的公开行为与 HyperLight 1.2.4 / HyperCeiler 的适配研究；
+本仓库不包含它们的源代码。
+
+## 构建
+
+本机不需要 Android 开发环境，全部交给 GitHub Actions：
+
+- `.github/workflows/build.yml`：JDK 17 + Android SDK + `./gradlew lint test assembleRelease`
+- 构建产物：`app/build/outputs/apk/release/app-release.apk`
+- 打 `v*` tag 时会自动创建 GitHub Release
+
+本地构建（可选）：
+
+```bash
+./gradlew lint test assembleRelease
+```
+
+## 测试与日志
+
+CI 只能验证编译、Lint 和单元测试，**Hook 的运行时效果必须在真机上验证**。安装后：
+
+1. 用 LSPosed 日志过滤 tag `HyperNotifyTweaks`，应看到 `hooked ...` 行。
+2. 发一条长文本通知，观察是否完整展开。
+3. 连续发多条通知，观察是否还出现「历史通知」分组。
+4. 如果某个 Hook 显示 `target not found`，说明当前 SystemUI 版本的方法名有变化，请带上日志和系统版本提 Issue。
+
+## 已知限制
+
+- 目标方法是 HyperOS 4 SystemUI 的私有实现，系统更新后可能改名；模块会安全地跳过找不到的目标，不会因此崩溃。
+- 长文本展开优先依赖 `isExpanded$1`；如果该版本没有此方法，会退回到 TextView 的 maxLines 方案。
+- 两个功能常开，没有开关。
+- 仅适配手机，平板未验证。
+
+## License
+
+Apache-2.0
