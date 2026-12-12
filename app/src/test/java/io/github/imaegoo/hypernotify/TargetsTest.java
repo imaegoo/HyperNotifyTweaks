@@ -29,22 +29,10 @@ public class TargetsTest {
     }
 
     @Test
-    public void acceptsGroupTargets() {
-        assertTrue(Targets.isGroupBooleanTarget("isGroupSummary"));
-        assertTrue(Targets.isGroupBooleanTarget("isGroupRoot"));
-        assertFalse(Targets.isGroupBooleanTarget("getChildren"));
-
-        assertTrue(Targets.isGroupNullTarget("getGroupSummary"));
-        assertTrue(Targets.isGroupNullTarget("getChildren"));
-        assertTrue(Targets.isGroupNullTarget("onAttachedChildrenCountChanged"));
-        assertFalse(Targets.isGroupNullTarget("isGroupSummary"));
-    }
-
-    @Test
-    public void acceptsSummaryFilterTarget() {
-        assertTrue(Targets.isSummaryFilterTarget("shouldFilterOut", boolean.class, 2));
-        assertFalse(Targets.isSummaryFilterTarget("shouldFilterOut", int.class, 2));
-        assertFalse(Targets.isSummaryFilterTarget("shouldFilterOut", boolean.class, 1));
-        assertFalse(Targets.isSummaryFilterTarget("foo", boolean.class, 2));
+    public void doesNotAcceptRemovedGroupTargets() {
+        assertFalse(Targets.isBooleanHookCandidate("isGroupSummary", boolean.class));
+        assertFalse(Targets.isBooleanHookCandidate("isGroupRoot", boolean.class));
+        assertFalse(Targets.isBooleanHookCandidate("shouldFilterOut", boolean.class));
+        assertFalse(Targets.isBooleanHookCandidate("getChildren", boolean.class));
     }
 }
